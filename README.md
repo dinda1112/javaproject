@@ -1,2 +1,2 @@
 # javaproject
-Healthy Lifestyle
+Java Language Learning app

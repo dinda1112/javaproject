@@ -11,7 +11,7 @@ public class Main extends JFrame {
     private JPanel mainPanel = new JPanel(cardLayout);
 
     private StudentProgress student;
-    private HealthContent content = new HealthContent();
+    private JavaContent content = new JavaContent();
 
     // home screen stuff that changes
     private int tipIndex;
@@ -21,7 +21,7 @@ public class Main extends JFrame {
     public Main(String userName) {
         student = new StudentProgress(userName);
 
-        setTitle("Healthy Living");
+        setTitle("Java Language Learning app");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
@@ -47,11 +47,11 @@ public class Main extends JFrame {
         header.setBackground(GREEN);
         header.setBorder(BorderFactory.createEmptyBorder(30, 20, 30, 20));
 
-        JLabel title = new JLabel("Healthy Living");
-        title.setFont(new Font("SansSerif", Font.BOLD, 28));
+        JLabel title = new JLabel("Java Language Learning app");
+        title.setFont(new Font("SansSerif", Font.BOLD, 22));
         title.setForeground(Color.WHITE);
 
-        JLabel greeting = new JLabel("Hi, " + student.getName() + "! Let's take care of ourselves today.");
+        JLabel greeting = new JLabel("Hi, " + student.getName() + "! Let's learn some Java today.");
         greeting.setFont(new Font("SansSerif", Font.PLAIN, 13));
         greeting.setForeground(Color.WHITE);
 
