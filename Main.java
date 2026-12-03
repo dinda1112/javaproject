@@ -49,6 +49,12 @@ public class Main extends JFrame {
     private JLabel resultPointsLabel;
     private JLabel resultTotalLabel;
     private JLabel resultBadgeLabel;
+    private JLabel resultRankLabel;
+
+    // leaderboard screen stuff that changes
+    private JLabel lbRankLabel;
+    private JLabel lbPointsLabel;
+    private JTextArea lbScoresArea;
 
     public Main(String userName) {
         student = new StudentProgress(userName);
@@ -61,10 +67,11 @@ public class Main extends JFrame {
         mainPanel.add(createLearnPanel(), "Learn");
         mainPanel.add(createQuizPanel(), "Quiz");
         mainPanel.add(createResultPanel(), "Result");
+        mainPanel.add(createLeaderboardPanel(), "Leaderboard");
         add(mainPanel);
 
         // phone size for the content area, pack() so the title bar is not counted
-        getContentPane().setPreferredSize(new Dimension(380, 680));
+        getContentPane().setPreferredSize(new Dimension(380, 640));
         pack();
         setLocationRelativeTo(null);
 
@@ -79,7 +86,7 @@ public class Main extends JFrame {
         // top part: app name + greeting
         JPanel header = new JPanel(new GridLayout(2, 1));
         header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(30, 20, 30, 20));
+        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
 
         JLabel title = new JLabel("Java Language Learning app");
         title.setFont(new Font("SansSerif", Font.BOLD, 22));
@@ -93,9 +100,9 @@ public class Main extends JFrame {
         header.add(greeting);
 
         // middle part: tip of the day
-        JPanel tipPanel = new JPanel(new BorderLayout(5, 10));
+        JPanel tipPanel = new JPanel(new BorderLayout(5, 8));
         tipPanel.setBackground(Color.WHITE);
-        tipPanel.setBorder(BorderFactory.createEmptyBorder(25, 20, 10, 20));
+        tipPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 8, 20));
 
         tipCountLabel = new JLabel();
         tipCountLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
@@ -105,9 +112,9 @@ public class Main extends JFrame {
         tipArea.setEditable(false);
         tipArea.setLineWrap(true);
         tipArea.setWrapStyleWord(true);
-        tipArea.setFont(new Font("SansSerif", Font.PLAIN, 16));
+        tipArea.setFont(new Font("SansSerif", Font.PLAIN, 15));
         tipArea.setBackground(LIGHT_GREEN);
-        tipArea.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+        tipArea.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
 
         JButton btnNextTip = makeButton("Next tip");
         btnNextTip.addActionListener(e -> {
@@ -123,20 +130,23 @@ public class Main extends JFrame {
         showTip();
 
         // bottom part: menu buttons
-        JPanel menu = new JPanel(new GridLayout(3, 1, 0, 12));
+        JPanel menu = new JPanel(new GridLayout(4, 1, 0, 10));
         menu.setBackground(Color.WHITE);
-        menu.setBorder(BorderFactory.createEmptyBorder(10, 20, 30, 20));
+        menu.setBorder(BorderFactory.createEmptyBorder(8, 20, 20, 20));
 
         JButton btnLearn = makeButton("Learn");
         JButton btnQuiz = makeButton("Take Quiz");
+        JButton btnLeaderboard = makeButton("Badges & Leaderboard");
         JButton btnExit = makeButton("Exit");
 
         btnLearn.addActionListener(e -> cardLayout.show(mainPanel, "Learn"));
         btnQuiz.addActionListener(e -> startQuiz());
+        btnLeaderboard.addActionListener(e -> showLeaderboard());
         btnExit.addActionListener(e -> System.exit(0));
 
         menu.add(btnLearn);
         menu.add(btnQuiz);
+        menu.add(btnLeaderboard);
         menu.add(btnExit);
 
         panel.add(header, BorderLayout.NORTH);
@@ -474,7 +484,7 @@ public class Main extends JFrame {
     private void finishQuiz() {
         int percent = quiz.getScorePercent();
 
-        // add this attempt's points to the student's total, then save to scores.txt
+        // log attempt to scores.txt first so average score & rank include this attempt
         student.addPoints(quiz.getPointsEarned());
         student.saveScoreToFile(percent);
 
@@ -482,8 +492,10 @@ public class Main extends JFrame {
         resultMessageLabel.setText(quiz.getResultMessage());
         resultCorrectLabel.setText(quiz.getCorrectCount() + " out of " + quiz.getQuestionCount() + " correct");
         resultPointsLabel.setText("Points this quiz: " + quiz.getPointsEarned());
-        resultTotalLabel.setText("Total points: " + student.getTotalPoints());
+        resultTotalLabel.setText("Best quiz points: " + student.getTotalPoints());
         resultBadgeLabel.setText("Badge: " + student.getBadge(percent));
+        resultRankLabel.setText(String.format("Overall Rank: %s (Avg: %.1f%%)",
+                student.getRank(), student.getAverageScore()));
 
         cardLayout.show(mainPanel, "Result");
     }
@@ -502,35 +514,38 @@ public class Main extends JFrame {
         resultTitle.setForeground(Color.WHITE);
         header.add(resultTitle, BorderLayout.WEST);
 
-        // middle part: score, message and points, all centred
+        // middle part: score, message, badge and overall rank, all centred
         JPanel scorePanel = new JPanel();
         scorePanel.setLayout(new BoxLayout(scorePanel, BoxLayout.Y_AXIS));
         scorePanel.setBackground(Color.WHITE);
-        scorePanel.setBorder(BorderFactory.createEmptyBorder(40, 20, 20, 20));
+        scorePanel.setBorder(BorderFactory.createEmptyBorder(25, 20, 15, 20));
 
-        resultPercentLabel = makeCentredLabel(56, Font.BOLD, GREEN);
-        resultMessageLabel = makeCentredLabel(22, Font.BOLD, Color.BLACK);
-        resultCorrectLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
-        resultPointsLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
-        resultTotalLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
-        resultBadgeLabel = makeCentredLabel(17, Font.BOLD, GREEN);
+        resultPercentLabel = makeCentredLabel(54, Font.BOLD, GREEN);
+        resultMessageLabel = makeCentredLabel(21, Font.BOLD, Color.BLACK);
+        resultCorrectLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
+        resultPointsLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
+        resultTotalLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
+        resultBadgeLabel = makeCentredLabel(16, Font.BOLD, GREEN);
+        resultRankLabel = makeCentredLabel(14, Font.BOLD, Color.DARK_GRAY);
 
         scorePanel.add(resultPercentLabel);
-        scorePanel.add(Box.createVerticalStrut(5));
+        scorePanel.add(Box.createVerticalStrut(4));
         scorePanel.add(resultMessageLabel);
-        scorePanel.add(Box.createVerticalStrut(25));
+        scorePanel.add(Box.createVerticalStrut(16));
         scorePanel.add(resultCorrectLabel);
-        scorePanel.add(Box.createVerticalStrut(8));
+        scorePanel.add(Box.createVerticalStrut(6));
         scorePanel.add(resultPointsLabel);
-        scorePanel.add(Box.createVerticalStrut(8));
+        scorePanel.add(Box.createVerticalStrut(6));
         scorePanel.add(resultTotalLabel);
-        scorePanel.add(Box.createVerticalStrut(20));
+        scorePanel.add(Box.createVerticalStrut(14));
         scorePanel.add(resultBadgeLabel);
+        scorePanel.add(Box.createVerticalStrut(6));
+        scorePanel.add(resultRankLabel);
 
         // bottom part: try again / home
         JPanel menu = new JPanel(new GridLayout(2, 1, 0, 12));
         menu.setBackground(Color.WHITE);
-        menu.setBorder(BorderFactory.createEmptyBorder(10, 20, 30, 20));
+        menu.setBorder(BorderFactory.createEmptyBorder(10, 20, 25, 20));
 
         JButton btnRetry = makeButton("Try again");
         JButton btnHome = makeButton("Home");
@@ -544,6 +559,88 @@ public class Main extends JFrame {
         panel.add(scorePanel, BorderLayout.CENTER);
         panel.add(menu, BorderLayout.SOUTH);
         return panel;
+    }
+
+    // ---------- Leaderboard & Gamification screen ----------
+    private JPanel createLeaderboardPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+
+        // top part: header + back to home
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(GREEN);
+        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel lbTitle = new JLabel("Leaderboard");
+        lbTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
+        lbTitle.setForeground(Color.WHITE);
+
+        JButton btnHome = new JButton("< Home");
+        btnHome.setFocusPainted(false);
+        btnHome.addActionListener(e -> cardLayout.show(mainPanel, "Home"));
+
+        header.add(lbTitle, BorderLayout.WEST);
+        header.add(btnHome, BorderLayout.EAST);
+
+        // middle part: player rank card + top scores list
+        JPanel contentPanel = new JPanel(new BorderLayout(0, 12));
+        contentPanel.setBackground(Color.WHITE);
+        contentPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        JPanel statsCard = new JPanel(new GridLayout(2, 1, 0, 4));
+        statsCard.setBackground(LIGHT_GREEN);
+        statsCard.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
+
+        lbRankLabel = new JLabel();
+        lbRankLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
+        lbRankLabel.setForeground(GREEN);
+
+        lbPointsLabel = new JLabel();
+        lbPointsLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        lbPointsLabel.setForeground(Color.DARK_GRAY);
+
+        statsCard.add(lbRankLabel);
+        statsCard.add(lbPointsLabel);
+
+        lbScoresArea = new JTextArea();
+        lbScoresArea.setEditable(false);
+        lbScoresArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        lbScoresArea.setBackground(Color.WHITE);
+        lbScoresArea.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        JScrollPane scrollPane = new JScrollPane(lbScoresArea);
+        scrollPane.setBorder(BorderFactory.createTitledBorder("Top Scores (Saved in scores.txt)"));
+
+        contentPanel.add(statsCard, BorderLayout.NORTH);
+        contentPanel.add(scrollPane, BorderLayout.CENTER);
+
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(contentPanel, BorderLayout.CENTER);
+        return panel;
+    }
+
+    private void showLeaderboard() {
+        int attempts = student.getAttemptsCount();
+        String quizWord = (attempts == 1) ? "quiz" : "quizzes";
+
+        lbRankLabel.setText(student.getName() + "  |  Rank: " + student.getRank());
+        lbPointsLabel.setText(String.format("Avg: %.1f%% (%d %s)  |  Best: %d pts",
+                student.getAverageScore(), attempts, quizWord, student.getTotalPoints()));
+
+        java.util.List<ScoreRecord> records = student.loadLeaderboard();
+        StringBuilder sb = new StringBuilder();
+        if (records.isEmpty()) {
+            sb.append("No scores saved yet.\nComplete a quiz to appear here!");
+        } else {
+            int rank = 1;
+            for (ScoreRecord r : records) {
+                sb.append(String.format("#%-2d %s%n", rank++, r.toString()));
+                if (rank > 15) break; // show top 15
+            }
+        }
+        lbScoresArea.setText(sb.toString());
+        lbScoresArea.setCaretPosition(0);
+        cardLayout.show(mainPanel, "Leaderboard");
     }
 
     private JLabel makeCentredLabel(int size, int style, Color colour) {
