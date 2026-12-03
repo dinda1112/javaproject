@@ -30,6 +30,26 @@ public class Main extends JFrame {
     private JButton btnPrevLesson;
     private JButton btnNextLesson;
 
+    // quiz screen stuff that changes
+    private QuizModule quiz = new QuizModule();
+    private JLabel quizCountLabel;
+    private JLabel quizTypeLabel;
+    private JTextArea quizQuestionArea;
+    private JPanel quizAnswerPanel;
+    private JRadioButton[] optionButtons;   // used for multiple choice and true/false
+    private JTextField blankField;          // used for fill in the blank
+    private JLabel quizFeedbackLabel;
+    private JButton btnQuizAction;
+    private boolean answerChecked;
+
+    // result screen stuff that changes
+    private JLabel resultPercentLabel;
+    private JLabel resultMessageLabel;
+    private JLabel resultCorrectLabel;
+    private JLabel resultPointsLabel;
+    private JLabel resultTotalLabel;
+    private JLabel resultBadgeLabel;
+
     public Main(String userName) {
         student = new StudentProgress(userName);
 
@@ -37,9 +57,10 @@ public class Main extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
-        // more screens (quiz) will be added here later
         mainPanel.add(createHomePanel(), "Home");
         mainPanel.add(createLearnPanel(), "Learn");
+        mainPanel.add(createQuizPanel(), "Quiz");
+        mainPanel.add(createResultPanel(), "Result");
         add(mainPanel);
 
         // phone size for the content area, pack() so the title bar is not counted
@@ -111,7 +132,7 @@ public class Main extends JFrame {
         JButton btnExit = makeButton("Exit");
 
         btnLearn.addActionListener(e -> cardLayout.show(mainPanel, "Learn"));
-        btnQuiz.addActionListener(e -> comingSoon("Quiz"));
+        btnQuiz.addActionListener(e -> startQuiz());
         btnExit.addActionListener(e -> System.exit(0));
 
         menu.add(btnLearn);
@@ -255,6 +276,284 @@ public class Main extends JFrame {
         return new ImageIcon(scaled);
     }
 
+    // ---------- Quiz screen ----------
+    private JPanel createQuizPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+
+        // top part: header + back to home
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(GREEN);
+        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel quizTitle = new JLabel("Java Quiz");
+        quizTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
+        quizTitle.setForeground(Color.WHITE);
+
+        JButton btnHome = new JButton("< Home");
+        btnHome.setFocusPainted(false);
+        btnHome.addActionListener(e -> {
+            int choice = JOptionPane.showConfirmDialog(this,
+                    "Leave the quiz? Your answers so far will not be saved.",
+                    "Leave quiz", JOptionPane.YES_NO_OPTION);
+            if (choice == JOptionPane.YES_OPTION) {
+                cardLayout.show(mainPanel, "Home");
+            }
+        });
+
+        header.add(quizTitle, BorderLayout.WEST);
+        header.add(btnHome, BorderLayout.EAST);
+
+        // middle part: question + answer choices
+        JPanel questionPanel = new JPanel();
+        questionPanel.setLayout(new BoxLayout(questionPanel, BoxLayout.Y_AXIS));
+        questionPanel.setBackground(Color.WHITE);
+        questionPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
+
+        quizCountLabel = new JLabel();
+        quizCountLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
+        quizCountLabel.setForeground(GREEN);
+        quizCountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        quizTypeLabel = new JLabel();
+        quizTypeLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        quizTypeLabel.setForeground(Color.GRAY);
+        quizTypeLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        quizTypeLabel.setBorder(BorderFactory.createEmptyBorder(2, 0, 10, 0));
+
+        quizQuestionArea = makeReadOnlyTextArea();
+        quizQuestionArea.setFont(new Font("SansSerif", Font.BOLD, 16));
+        quizQuestionArea.setBackground(LIGHT_GREEN);
+        quizQuestionArea.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
+
+        // filled in by showQuestion(), since each question type needs different inputs
+        quizAnswerPanel = new JPanel();
+        quizAnswerPanel.setLayout(new BoxLayout(quizAnswerPanel, BoxLayout.Y_AXIS));
+        quizAnswerPanel.setBackground(Color.WHITE);
+        quizAnswerPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        quizAnswerPanel.setBorder(BorderFactory.createEmptyBorder(15, 0, 10, 0));
+
+        quizFeedbackLabel = new JLabel(" ");
+        quizFeedbackLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
+        quizFeedbackLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        questionPanel.add(quizCountLabel);
+        questionPanel.add(quizTypeLabel);
+        questionPanel.add(quizQuestionArea);
+        questionPanel.add(quizAnswerPanel);
+        questionPanel.add(quizFeedbackLabel);
+
+        // keep the question at the top instead of stretching it to fill the screen
+        JPanel questionHolder = new JPanel(new BorderLayout());
+        questionHolder.setBackground(Color.WHITE);
+        questionHolder.add(questionPanel, BorderLayout.NORTH);
+
+        JScrollPane scrollPane = new JScrollPane(questionHolder);
+        scrollPane.setBorder(null);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+
+        // bottom part: one button that changes between Submit / Next / See result
+        JPanel navPanel = new JPanel(new GridLayout(1, 1));
+        navPanel.setBackground(Color.WHITE);
+        navPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
+
+        btnQuizAction = makeButton("Submit");
+        btnQuizAction.addActionListener(e -> {
+            if (!answerChecked) {
+                checkCurrentAnswer();
+            } else if (quiz.hasNextQuestion()) {
+                quiz.nextQuestion();
+                showQuestion();
+            } else {
+                finishQuiz();
+            }
+        });
+        navPanel.add(btnQuizAction);
+
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(navPanel, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private void startQuiz() {
+        quiz.restart();
+        showQuestion();
+        cardLayout.show(mainPanel, "Quiz");
+    }
+
+    private void showQuestion() {
+        Question q = quiz.getCurrentQuestion();
+        quizCountLabel.setText("Question " + (quiz.getCurrentIndex() + 1) + " of " + quiz.getQuestionCount());
+        quizTypeLabel.setText(q.getTypeLabel() + "  |  " + q.getPoints() + " points");
+        quizQuestionArea.setText(q.getText());
+
+        // rebuild the answer inputs for this question
+        quizAnswerPanel.removeAll();
+        optionButtons = null;
+        blankField = null;
+
+        if (q instanceof MultipleChoiceQuestion) {
+            String[] options = ((MultipleChoiceQuestion) q).getOptions();
+            ButtonGroup group = new ButtonGroup();
+            optionButtons = new JRadioButton[options.length];
+            for (int i = 0; i < options.length; i++) {
+                JRadioButton rb = new JRadioButton(options[i]);
+                rb.setFont(new Font("SansSerif", Font.PLAIN, 15));
+                rb.setBackground(Color.WHITE);
+                rb.setFocusPainted(false);
+                rb.setAlignmentX(Component.LEFT_ALIGNMENT);
+                group.add(rb);
+                optionButtons[i] = rb;
+                quizAnswerPanel.add(rb);
+                quizAnswerPanel.add(Box.createVerticalStrut(6));
+            }
+        } else {
+            JLabel hint = new JLabel("Type your answer:");
+            hint.setFont(new Font("SansSerif", Font.PLAIN, 13));
+            hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+            blankField = new JTextField();
+            blankField.setFont(new Font("SansSerif", Font.PLAIN, 15));
+            blankField.setMaximumSize(new Dimension(340, 34));
+            blankField.setAlignmentX(Component.LEFT_ALIGNMENT);
+            // pressing Enter works the same as clicking the button
+            blankField.addActionListener(e -> btnQuizAction.doClick());
+
+            quizAnswerPanel.add(hint);
+            quizAnswerPanel.add(Box.createVerticalStrut(6));
+            quizAnswerPanel.add(blankField);
+        }
+
+        quizFeedbackLabel.setText(" ");
+        btnQuizAction.setText("Submit");
+        answerChecked = false;
+
+        quizAnswerPanel.revalidate();
+        quizAnswerPanel.repaint();
+        if (blankField != null) blankField.requestFocusInWindow();
+    }
+
+    private void checkCurrentAnswer() {
+        Question q = quiz.getCurrentQuestion();
+        boolean correct;
+
+        if (optionButtons != null) {
+            int picked = -1;
+            for (int i = 0; i < optionButtons.length; i++) {
+                if (optionButtons[i].isSelected()) picked = i;
+            }
+            if (picked == -1) {
+                JOptionPane.showMessageDialog(this, "Please pick an answer first.");
+                return;
+            }
+            correct = quiz.submitAnswer(picked);
+            for (JRadioButton rb : optionButtons) rb.setEnabled(false);
+        } else {
+            String typed = blankField.getText().trim();
+            if (typed.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "Please type an answer first.");
+                return;
+            }
+            correct = quiz.submitAnswer(typed);
+            blankField.setEditable(false);
+        }
+
+        if (correct) {
+            quizFeedbackLabel.setForeground(GREEN);
+            quizFeedbackLabel.setText("Correct! +" + q.getPoints() + " points");
+        } else {
+            quizFeedbackLabel.setForeground(new Color(198, 40, 40));
+            quizFeedbackLabel.setText("Not quite. Answer: " + q.getCorrectAnswer());
+        }
+
+        answerChecked = true;
+        btnQuizAction.setText(quiz.hasNextQuestion() ? "Next >" : "See result");
+    }
+
+    private void finishQuiz() {
+        int percent = quiz.getScorePercent();
+
+        // add this attempt's points to the student's total, then save to scores.txt
+        student.addPoints(quiz.getPointsEarned());
+        student.saveScoreToFile(percent);
+
+        resultPercentLabel.setText(percent + "%");
+        resultMessageLabel.setText(quiz.getResultMessage());
+        resultCorrectLabel.setText(quiz.getCorrectCount() + " out of " + quiz.getQuestionCount() + " correct");
+        resultPointsLabel.setText("Points this quiz: " + quiz.getPointsEarned());
+        resultTotalLabel.setText("Total points: " + student.getTotalPoints());
+        resultBadgeLabel.setText("Badge: " + student.getBadge(percent));
+
+        cardLayout.show(mainPanel, "Result");
+    }
+
+    // ---------- Result screen ----------
+    private JPanel createResultPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        panel.setBackground(Color.WHITE);
+
+        JPanel header = new JPanel(new BorderLayout());
+        header.setBackground(GREEN);
+        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+
+        JLabel resultTitle = new JLabel("Quiz Result");
+        resultTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
+        resultTitle.setForeground(Color.WHITE);
+        header.add(resultTitle, BorderLayout.WEST);
+
+        // middle part: score, message and points, all centred
+        JPanel scorePanel = new JPanel();
+        scorePanel.setLayout(new BoxLayout(scorePanel, BoxLayout.Y_AXIS));
+        scorePanel.setBackground(Color.WHITE);
+        scorePanel.setBorder(BorderFactory.createEmptyBorder(40, 20, 20, 20));
+
+        resultPercentLabel = makeCentredLabel(56, Font.BOLD, GREEN);
+        resultMessageLabel = makeCentredLabel(22, Font.BOLD, Color.BLACK);
+        resultCorrectLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
+        resultPointsLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
+        resultTotalLabel = makeCentredLabel(15, Font.PLAIN, Color.DARK_GRAY);
+        resultBadgeLabel = makeCentredLabel(17, Font.BOLD, GREEN);
+
+        scorePanel.add(resultPercentLabel);
+        scorePanel.add(Box.createVerticalStrut(5));
+        scorePanel.add(resultMessageLabel);
+        scorePanel.add(Box.createVerticalStrut(25));
+        scorePanel.add(resultCorrectLabel);
+        scorePanel.add(Box.createVerticalStrut(8));
+        scorePanel.add(resultPointsLabel);
+        scorePanel.add(Box.createVerticalStrut(8));
+        scorePanel.add(resultTotalLabel);
+        scorePanel.add(Box.createVerticalStrut(20));
+        scorePanel.add(resultBadgeLabel);
+
+        // bottom part: try again / home
+        JPanel menu = new JPanel(new GridLayout(2, 1, 0, 12));
+        menu.setBackground(Color.WHITE);
+        menu.setBorder(BorderFactory.createEmptyBorder(10, 20, 30, 20));
+
+        JButton btnRetry = makeButton("Try again");
+        JButton btnHome = makeButton("Home");
+        btnRetry.addActionListener(e -> startQuiz());
+        btnHome.addActionListener(e -> cardLayout.show(mainPanel, "Home"));
+
+        menu.add(btnRetry);
+        menu.add(btnHome);
+
+        panel.add(header, BorderLayout.NORTH);
+        panel.add(scorePanel, BorderLayout.CENTER);
+        panel.add(menu, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    private JLabel makeCentredLabel(int size, int style, Color colour) {
+        JLabel label = new JLabel(" ");
+        label.setFont(new Font("SansSerif", style, size));
+        label.setForeground(colour);
+        label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        return label;
+    }
+
     private JTextArea makeReadOnlyTextArea() {
         JTextArea area = new JTextArea();
         area.setEditable(false);
@@ -282,10 +581,6 @@ public class Main extends JFrame {
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         return btn;
-    }
-
-    private void comingSoon(String screenName) {
-        JOptionPane.showMessageDialog(this, screenName + " screen is not ready yet.");
     }
 
     public static void main(String[] args) {
