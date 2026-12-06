@@ -1,23 +1,18 @@
 /**
- * Contract for anything that tests the user with questions and gives a score.
- * QuizModule implements it. Another kind of test (e.g. a timed challenge)
- * could implement the same methods and reuse the same result screen.
- * This is a plain Java interface - it has nothing to do with the GUI.
+ * Interface for the quiz. QuizModule implements this.
  *
- * Creator:
- * Tester:
+ * Creator: Dinda Shalfa (98731)
+ * Tester:  Pauland Ipa Philip (97768), Charleston Campbell (97313)
  */
 public interface Assessable {
 
-    // total number of questions in one attempt
     int getQuestionCount();
 
-    // position of the current question, starting at 0
     int getCurrentIndex();
 
     Question getCurrentQuestion();
 
-    // marks the answer for the current question, returns true if correct
+    // checks the answer, true if correct
     boolean submitAnswer(String answer);
 
     boolean hasNextQuestion();
@@ -26,15 +21,13 @@ public interface Assessable {
 
     int getCorrectCount();
 
-    // points earned in this attempt (questions are worth different points)
     int getPointsEarned();
 
-    // score as a percentage from 0 to 100
+    // score in percent (0 - 100)
     int getScorePercent();
 
-    // motivational message based on the percentage
+    // message based on the score
     String getResultMessage();
 
-    // start again with the questions in a new order
     void restart();
 }

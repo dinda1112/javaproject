@@ -9,20 +9,19 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Manages student gamification:
- * - Badge: based on single-quiz score percentage
- * - Rank: based on all-time average accuracy across saved attempts in scores.txt
+ * Points, badge and rank for the user.
+ * Rank uses the average of all saved scores.
  *
- * Creator: [Your Name]
- * Tester: [Teammate Name]
+ * Creator: Charleston Campbell (97313)
+ * Tester:  Dinda Shalfa (98731), Pauland Ipa Philip (97768)
  */
 public class StudentProgress implements Gamifiable {
 
     private static final String SCORE_FILE = "scores.txt";
 
     private final String name;
-    private int bestPoints;     // highest single-quiz points
-    private int latestPoints;   // points earned on the most recent attempt
+    private int bestPoints;     // best points in one quiz
+    private int latestPoints;   // points from the last quiz
 
     public StudentProgress(String name) {
         this.name = name;
@@ -34,7 +33,7 @@ public class StudentProgress implements Gamifiable {
         return name;
     }
 
-    // ---------- Gamifiable (Points with Method Overloading) ----------
+    // ---------- points ----------
 
     @Override
     public void addPoints(int points) {
@@ -44,7 +43,7 @@ public class StudentProgress implements Gamifiable {
         }
     }
 
-    // Overloaded method: adds base points plus a bonus
+    // overloading: points plus bonus
     @Override
     public void addPoints(int points, int bonus) {
         int attemptTotal = Math.max(0, points) + Math.max(0, bonus);
@@ -59,7 +58,7 @@ public class StudentProgress implements Gamifiable {
         return bestPoints;
     }
 
-    // ---------- Average Accuracy & Attempts Tracking ----------
+    // ---------- average and attempts ----------
 
     @Override
     public int getAttemptsCount() {
@@ -85,7 +84,7 @@ public class StudentProgress implements Gamifiable {
         return count == 0 ? 0.0 : (double) sum / count;
     }
 
-    // ---------- Badges (Single Quiz) & Ranks (All-Time Average %) ----------
+    // ---------- badge and rank ----------
 
     @Override
     public String getBadge(int scorePercent) {
@@ -96,7 +95,7 @@ public class StudentProgress implements Gamifiable {
         return "Keep Trying";
     }
 
-    // Rank is determined by the user's overall average percentage across all quizzes
+    // rank uses the average score
     @Override
     public String getRank() {
         double avg = getAverageScore();
@@ -107,7 +106,7 @@ public class StudentProgress implements Gamifiable {
         return "Novice";
     }
 
-    // ---------- Dynamic File Storage (Write & Read) ----------
+    // ---------- save and load ----------
 
     @Override
     public void saveScoreToFile(int scorePercent) {

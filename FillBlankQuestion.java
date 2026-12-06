@@ -1,14 +1,13 @@
 /**
- * A question where the user types the missing word.
- * More than one answer can be accepted (e.g. "int" and "Integer" style cases),
- * and capital letters / extra spaces are ignored.
+ * Question where the user types the answer.
+ * Capital letters and extra spaces are ignored.
  *
- * Creator:
- * Tester:
+ * Creator: Dinda Shalfa (98731)
+ * Tester:  Pauland Ipa Philip (97768), Charleston Campbell (97313)
  */
 public class FillBlankQuestion extends Question {
 
-    // typing the answer is harder than picking it, so it is worth more
+    // harder than picking, so more points
     private static final int FILL_POINTS = 15;
 
     private final String[] acceptedAnswers;
@@ -33,7 +32,7 @@ public class FillBlankQuestion extends Question {
         return false;
     }
 
-    // the first accepted answer is the "main" one we show
+    // show the first answer
     @Override
     public String getCorrectAnswer() {
         return acceptedAnswers[0];

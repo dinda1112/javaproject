@@ -3,14 +3,10 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Holds the quiz questions for the "Take Quiz" screen and keeps track of the
- * user's progress through one attempt.
- * The questions follow the same topics as the lessons in LearningModule.
- * Implements Assessable so Main.java can run the quiz without knowing which
- * question types are inside.
+ * The 20 quiz questions and the score for one attempt.
  *
- * Creator:
- * Tester:
+ * Creator: Dinda Shalfa (98731)
+ * Tester:  Pauland Ipa Philip (97768), Charleston Campbell (97313)
  */
 public class QuizModule implements Assessable {
 
@@ -21,66 +17,72 @@ public class QuizModule implements Assessable {
     private int pointsEarned;
 
     public QuizModule() {
-        // ---------- multiple choice (10 points each) ----------
-        questions.add(new MultipleChoiceQuestion(
+        // multiple choice - 10 points
+        add(1, new MultipleChoiceQuestion(
                 "Java source code is compiled into what before it runs on the JVM?",
                 new String[] {"Machine code", "Bytecode", "HTML", "Assembly"}, 1));
-        questions.add(new MultipleChoiceQuestion(
+        add(2, new MultipleChoiceQuestion(
                 "Which data type is used to store whole numbers?",
                 new String[] {"int", "double", "boolean", "String"}, 0));
-        questions.add(new MultipleChoiceQuestion(
+        add(3, new MultipleChoiceQuestion(
                 "What is the result of 10 % 3?",
                 new String[] {"3", "0", "1", "3.33"}, 2));
-        questions.add(new MultipleChoiceQuestion(
+        add(5, new MultipleChoiceQuestion(
                 "Which loop always runs its body at least once?",
                 new String[] {"for", "while", "do-while", "for-each"}, 2));
-        questions.add(new MultipleChoiceQuestion(
+        add(6, new MultipleChoiceQuestion(
                 "int[] scores = {80, 95, 70};\nWhat is the value of scores[1]?",
                 new String[] {"80", "95", "70", "Error"}, 1));
-        questions.add(new MultipleChoiceQuestion(
+        add(8, new MultipleChoiceQuestion(
                 "Which keyword is used to create an object from a class?",
                 new String[] {"class", "this", "new", "create"}, 2));
-        questions.add(new MultipleChoiceQuestion(
+        add(9, new MultipleChoiceQuestion(
                 "Which keyword does a class use to follow an interface?",
                 new String[] {"extends", "implements", "imports", "interface"}, 1));
-        questions.add(new MultipleChoiceQuestion(
+        add(10, new MultipleChoiceQuestion(
                 "Which keyword lets a subclass inherit from a superclass?",
                 new String[] {"implements", "super", "inherits", "extends"}, 3));
-        questions.add(new MultipleChoiceQuestion(
+        add(7, new MultipleChoiceQuestion(
                 "Two methods in the same class have the same name but different "
                         + "parameters. What is this called?",
                 new String[] {"Overriding", "Overloading", "Inheritance", "Encapsulation"}, 1));
-        questions.add(new MultipleChoiceQuestion(
+        add(12, new MultipleChoiceQuestion(
                 "For encapsulation, fields are usually declared as...",
                 new String[] {"public", "static", "private", "final"}, 2));
 
-        // ---------- true / false (5 points each) ----------
-        questions.add(new TrueFalseQuestion(
+        // true / false - 5 points
+        add(6, new TrueFalseQuestion(
                 "In Java, the first element of an array is at index 1.", false));
-        questions.add(new TrueFalseQuestion(
+        add(2, new TrueFalseQuestion(
                 "A boolean variable can only hold true or false.", true));
-        questions.add(new TrueFalseQuestion(
+        add(4, new TrueFalseQuestion(
                 "A switch statement can only check two possible outcomes.", false));
-        questions.add(new TrueFalseQuestion(
+        add(9, new TrueFalseQuestion(
                 "In a basic interface, the methods have no body (no implementation).", true));
-        questions.add(new TrueFalseQuestion(
+        add(11, new TrueFalseQuestion(
                 "@Override is written above a method that a subclass redefines "
                         + "from its parent class.", true));
 
-        // ---------- fill in the blank (15 points each) ----------
-        questions.add(new FillBlankQuestion(
+        // fill in the blank - 15 points
+        add(1, new FillBlankQuestion(
                 "Every Java program starts running from the ______ method.", "main"));
-        questions.add(new FillBlankQuestion(
+        add(3, new FillBlankQuestion(
                 "The logical AND operator in Java is written as ______.", "&&"));
-        questions.add(new FillBlankQuestion(
+        add(8, new FillBlankQuestion(
                 "A class is a ______ that describes what an object will have and do.",
                 "blueprint", "template"));
-        questions.add(new FillBlankQuestion(
+        add(5, new FillBlankQuestion(
                 "A ______ loop repeats as long as its condition stays true.", "while"));
-        questions.add(new FillBlankQuestion(
+        add(1, new FillBlankQuestion(
                 "JVM stands for Java ______ Machine.", "Virtual"));
 
         restart();
+    }
+
+    // add a question with its lesson number
+    private void add(int lessonNumber, Question q) {
+        q.setLessonNumber(lessonNumber);
+        questions.add(q);
     }
 
     @Override
@@ -101,12 +103,12 @@ public class QuizModule implements Assessable {
     @Override
     public boolean submitAnswer(String answer) {
         Question q = getCurrentQuestion();
-        boolean correct = q.checkAnswer(answer);   // runs the subclass's version
+        boolean correct = q.checkAnswer(answer);   // subclass version runs
         recordResult(q, correct);
         return correct;
     }
 
-    // overload: used when the answer was picked from a list of options
+    // overloading: answer picked from options
     public boolean submitAnswer(int optionIndex) {
         Question q = getCurrentQuestion();
         boolean correct = false;
@@ -149,7 +151,7 @@ public class QuizModule implements Assessable {
         return correctCount * 100 / questions.size();
     }
 
-    // scale given in the project brief
+    // from the project brief
     @Override
     public String getResultMessage() {
         int percent = getScorePercent();

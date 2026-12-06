@@ -1,9 +1,9 @@
 /**
- * Represents a single quiz attempt stored in scores.txt.
- * Implements Comparable so records can be sorted for the leaderboard.
+ * One quiz attempt (one line in scores.txt).
+ * Comparable is used to sort the leaderboard.
  *
- * Creator: [Your Name]
- * Tester: [Teammate Name]
+ * Creator: Charleston Campbell (97313)
+ * Tester:  Dinda Shalfa (98731), Pauland Ipa Philip (97768)
  */
 public class ScoreRecord implements Comparable<ScoreRecord> {
 
@@ -35,12 +35,12 @@ public class ScoreRecord implements Comparable<ScoreRecord> {
         return badge;
     }
 
-    // Converts this attempt into a CSV line for scores.txt
+    // turn into a line for scores.txt
     public String toFileLine() {
         return name + "," + scorePercent + "," + quizPoints + "," + badge;
     }
 
-    // Parses a CSV line from scores.txt back into a ScoreRecord object
+    // read a line from scores.txt
     public static ScoreRecord fromFileLine(String line) {
         if (line == null || line.trim().isEmpty()) return null;
         String[] parts = line.split(",");
@@ -56,7 +56,7 @@ public class ScoreRecord implements Comparable<ScoreRecord> {
         }
     }
 
-    // Sort highest percentage first; if tied, sort by highest quiz points
+    // highest score first, then highest points
     @Override
     public int compareTo(ScoreRecord other) {
         if (other.scorePercent != this.scorePercent) {

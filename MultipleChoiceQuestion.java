@@ -1,8 +1,8 @@
 /**
- * A question where the user picks one option from a list.
+ * Question where the user picks one option.
  *
- * Creator:
- * Tester:
+ * Creator: Dinda Shalfa (98731)
+ * Tester:  Pauland Ipa Philip (97768), Charleston Campbell (97313)
  */
 public class MultipleChoiceQuestion extends Question {
 
@@ -30,14 +30,14 @@ public class MultipleChoiceQuestion extends Question {
         return "Multiple Choice";
     }
 
-    // check by the option's text
+    // check using the option text
     @Override
     public boolean checkAnswer(String answer) {
         if (answer == null) return false;
         return options[correctIndex].equals(answer);
     }
 
-    // overload: check by the position of the option that was picked
+    // overloading: check using the option number
     public boolean checkAnswer(int optionIndex) {
         return optionIndex == correctIndex;
     }

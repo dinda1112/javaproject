@@ -1,23 +1,22 @@
 /**
- * Base class for every quiz question.
- * It is abstract because a "plain" question does not know how to check an
- * answer - each question type (multiple choice, true/false, fill in the blank)
- * decides that for itself by overriding checkAnswer().
+ * Parent class of all question types.
+ * Abstract because each type checks the answer in its own way.
  *
- * Creator:
- * Tester:
+ * Creator: Dinda Shalfa (98731)
+ * Tester:  Pauland Ipa Philip (97768), Charleston Campbell (97313)
  */
 public abstract class Question {
 
     private final String text;
     private final int points;
+    private int lessonNumber;   // 0 = no lesson
 
     // most questions are worth 10 points
     protected Question(String text) {
         this(text, 10);
     }
 
-    // overloaded constructor for questions worth a different amount
+    // overloaded constructor
     protected Question(String text, int points) {
         this.text = text;
         this.points = points;
@@ -31,14 +30,21 @@ public abstract class Question {
         return points;
     }
 
-    // short label shown above the question on the quiz screen
+    public int getLessonNumber() {
+        return lessonNumber;
+    }
+
+    public void setLessonNumber(int lessonNumber) {
+        this.lessonNumber = lessonNumber;
+    }
+
+    // shown above the question
     public String getTypeLabel() {
         return "Question";
     }
 
-    // true if the user's answer is correct
     public abstract boolean checkAnswer(String answer);
 
-    // the correct answer as text, shown to the user after a wrong answer
+    // shown after a wrong answer
     public abstract String getCorrectAnswer();
 }

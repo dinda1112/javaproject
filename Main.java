@@ -2,11 +2,21 @@ import javax.swing.*;
 import java.awt.*;
 import java.io.File;
 
+/**
+ * Main window. Each screen is a panel in a CardLayout.
+ *
+ * Creators:
+ *   Pauland Ipa Philip (97768) - Home screen and Learn screen
+ *   Dinda Shalfa (98731) - Quiz screen
+ *   Charleston Campbell (97313) - Result screen and Badges & Leaderboard screen
+ * Tester:  all three members
+ */
 public class Main extends JFrame {
 
-    // theme colours (green and white)
-    private final Color GREEN = new Color(46, 125, 50);
-    private final Color LIGHT_GREEN = new Color(232, 245, 233);
+    // colours
+    private final Color ACCENT = new Color(52, 94, 66);
+    private final Color TEXT = new Color(40, 40, 40);
+    private final Color BOX_GREY = new Color(244, 244, 244);
 
     private CardLayout cardLayout = new CardLayout();
     private JPanel mainPanel = new JPanel(cardLayout);
@@ -29,6 +39,7 @@ public class Main extends JFrame {
     private JLabel lessonImageLabel;
     private JButton btnPrevLesson;
     private JButton btnNextLesson;
+    private JScrollPane lessonScrollPane;
 
     // quiz screen stuff that changes
     private QuizModule quiz = new QuizModule();
@@ -36,11 +47,15 @@ public class Main extends JFrame {
     private JLabel quizTypeLabel;
     private JTextArea quizQuestionArea;
     private JPanel quizAnswerPanel;
-    private JRadioButton[] optionButtons;   // used for multiple choice and true/false
-    private JTextField blankField;          // used for fill in the blank
+    private JRadioButton[] optionButtons;   // for MCQ and true/false
+    private JTextField blankField;          // for fill in the blank
     private JLabel quizFeedbackLabel;
     private JButton btnQuizAction;
+    private JButton btnReviewLesson;
     private boolean answerChecked;
+
+    // bonus for full marks
+    private static final int PERFECT_BONUS = 50;
 
     // result screen stuff that changes
     private JLabel resultPercentLabel;
@@ -63,6 +78,7 @@ public class Main extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setResizable(false);
 
+        mainPanel.setBackground(Color.WHITE);
         mainPanel.add(createHomePanel(), "Home");
         mainPanel.add(createLearnPanel(), "Learn");
         mainPanel.add(createQuizPanel(), "Quiz");
@@ -70,7 +86,7 @@ public class Main extends JFrame {
         mainPanel.add(createLeaderboardPanel(), "Leaderboard");
         add(mainPanel);
 
-        // phone size for the content area, pack() so the title bar is not counted
+        // phone size screen
         getContentPane().setPreferredSize(new Dimension(380, 640));
         pack();
         setLocationRelativeTo(null);
@@ -80,40 +96,40 @@ public class Main extends JFrame {
 
     // ---------- Home screen ----------
     private JPanel createHomePanel() {
-        JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
+        JPanel panel = new BackgroundPanel(new BorderLayout());
 
         // top part: app name + greeting
         JPanel header = new JPanel(new GridLayout(2, 1));
-        header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        header.setOpaque(false);
+        header.setBorder(makeHeaderBorder());
 
         JLabel title = new JLabel("Java Language Learning app");
-        title.setFont(new Font("SansSerif", Font.BOLD, 22));
-        title.setForeground(Color.WHITE);
+        title.setFont(new Font("SansSerif", Font.BOLD, 18));
+        title.setForeground(TEXT);
 
         JLabel greeting = new JLabel("Hi, " + student.getName() + "! Let's learn some Java today.");
         greeting.setFont(new Font("SansSerif", Font.PLAIN, 13));
-        greeting.setForeground(Color.WHITE);
+        greeting.setForeground(TEXT);
 
         header.add(title);
         header.add(greeting);
 
         // middle part: tip of the day
         JPanel tipPanel = new JPanel(new BorderLayout(5, 8));
-        tipPanel.setBackground(Color.WHITE);
+        tipPanel.setOpaque(false);
         tipPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 8, 20));
 
         tipCountLabel = new JLabel();
         tipCountLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
-        tipCountLabel.setForeground(GREEN);
+        tipCountLabel.setForeground(ACCENT);
 
         tipArea = new JTextArea();
         tipArea.setEditable(false);
+        tipArea.setFocusable(false);   // no cursor
         tipArea.setLineWrap(true);
         tipArea.setWrapStyleWord(true);
         tipArea.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        tipArea.setBackground(LIGHT_GREEN);
+        tipArea.setBackground(BOX_GREY);
         tipArea.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
 
         JButton btnNextTip = makeButton("Next tip");
@@ -122,16 +138,19 @@ public class Main extends JFrame {
             showTip();
         });
 
-        tipPanel.add(tipCountLabel, BorderLayout.NORTH);
-        tipPanel.add(tipArea, BorderLayout.CENTER);
-        tipPanel.add(btnNextTip, BorderLayout.SOUTH);
+        JPanel tipBox = new JPanel(new BorderLayout(0, 8));
+        tipBox.setOpaque(false);
+        tipBox.add(tipCountLabel, BorderLayout.NORTH);
+        tipBox.add(tipArea, BorderLayout.CENTER);
+        tipBox.add(btnNextTip, BorderLayout.SOUTH);
+        tipPanel.add(tipBox, BorderLayout.NORTH);
 
         tipIndex = content.getTodayTipIndex();
         showTip();
 
         // bottom part: menu buttons
         JPanel menu = new JPanel(new GridLayout(4, 1, 0, 10));
-        menu.setBackground(Color.WHITE);
+        menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(8, 20, 20, 20));
 
         JButton btnLearn = makeButton("Learn");
@@ -158,16 +177,16 @@ public class Main extends JFrame {
     // ---------- Learn screen ----------
     private JPanel createLearnPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
+        panel.setOpaque(false);
 
         // top part: header + back to home
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        header.setOpaque(false);
+        header.setBorder(makeHeaderBorder());
 
         JLabel learnTitle = new JLabel("Learn Java");
-        learnTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
-        learnTitle.setForeground(Color.WHITE);
+        learnTitle.setFont(new Font("SansSerif", Font.BOLD, 18));
+        learnTitle.setForeground(TEXT);
 
         JButton btnHome = new JButton("< Home");
         btnHome.setFocusPainted(false);
@@ -176,15 +195,15 @@ public class Main extends JFrame {
         header.add(learnTitle, BorderLayout.WEST);
         header.add(btnHome, BorderLayout.EAST);
 
-        // middle part: lesson content (scrollable, since some lessons have images)
+        // middle part: lesson content
         JPanel lessonPanel = new JPanel();
         lessonPanel.setLayout(new BoxLayout(lessonPanel, BoxLayout.Y_AXIS));
-        lessonPanel.setBackground(Color.WHITE);
+        lessonPanel.setOpaque(false);
         lessonPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 
         lessonCountLabel = new JLabel();
         lessonCountLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lessonCountLabel.setForeground(GREEN);
+        lessonCountLabel.setForeground(ACCENT);
         lessonCountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         lessonTitleLabel = new JLabel();
@@ -199,8 +218,9 @@ public class Main extends JFrame {
         lessonImageLabel.setBorder(BorderFactory.createEmptyBorder(10, 0, 10, 0));
 
         lessonExampleArea = makeReadOnlyTextArea();
-        lessonExampleArea.setFont(new Font("Monospaced", Font.PLAIN, 12));
-        lessonExampleArea.setBackground(LIGHT_GREEN);
+        lessonExampleArea.setFont(new Font("Monospaced", Font.PLAIN, 11));
+        lessonExampleArea.setBackground(BOX_GREY);
+        lessonExampleArea.setOpaque(true);
         lessonExampleArea.setBorder(BorderFactory.createEmptyBorder(10, 10, 10, 10));
 
         lessonPanel.add(lessonCountLabel);
@@ -209,13 +229,15 @@ public class Main extends JFrame {
         lessonPanel.add(lessonImageLabel);
         lessonPanel.add(lessonExampleArea);
 
-        JScrollPane scrollPane = new JScrollPane(lessonPanel);
-        scrollPane.setBorder(null);
-        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+        lessonScrollPane = new JScrollPane(lessonPanel);
+        lessonScrollPane.setBorder(null);
+        lessonScrollPane.setOpaque(false);
+        lessonScrollPane.getViewport().setOpaque(false);
+        lessonScrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
         // bottom part: prev / next navigation
         JPanel navPanel = new JPanel(new GridLayout(1, 2, 10, 0));
-        navPanel.setBackground(Color.WHITE);
+        navPanel.setOpaque(false);
         navPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
         btnPrevLesson = makeButton("< Previous");
@@ -231,6 +253,8 @@ public class Main extends JFrame {
             if (lessonIndex < learningModule.getPageCount() - 1) {
                 lessonIndex++;
                 showLesson();
+            } else {
+                startQuiz();   // last lesson goes to quiz
             }
         });
 
@@ -238,7 +262,7 @@ public class Main extends JFrame {
         navPanel.add(btnNextLesson);
 
         panel.add(header, BorderLayout.NORTH);
-        panel.add(scrollPane, BorderLayout.CENTER);
+        panel.add(lessonScrollPane, BorderLayout.CENTER);
         panel.add(navPanel, BorderLayout.SOUTH);
 
         lessonIndex = 0;
@@ -272,10 +296,31 @@ public class Main extends JFrame {
         }
 
         btnPrevLesson.setEnabled(lessonIndex > 0);
-        btnNextLesson.setEnabled(lessonIndex < count - 1);
+        btnNextLesson.setText(lessonIndex == count - 1 ? "Take the Quiz >" : "Next >");
+
+        // back to the top
+        SwingUtilities.invokeLater(() -> lessonScrollPane.getViewport().setViewPosition(new Point(0, 0)));
     }
 
-    // loads an image from disk and scales it to fit the 380px-wide screen
+    // lesson pop-up for the review button
+    private void showLessonPopup(int index) {
+        String text = learningModule.getPageContent(index);
+        String example = learningModule.getPageExample(index);
+        if (!example.isEmpty()) {
+            text += "\n\nExample:\n" + example;
+        }
+
+        JTextArea area = makeReadOnlyTextArea();
+        area.setText(text);
+        area.setCaretPosition(0);
+        JScrollPane scroll = new JScrollPane(area);
+        scroll.setPreferredSize(new Dimension(300, 260));
+
+        JOptionPane.showMessageDialog(this, scroll, learningModule.getPageTitle(index),
+                JOptionPane.PLAIN_MESSAGE);
+    }
+
+    // load image and resize to fit
     private ImageIcon loadLessonImage(String path) {
         File file = new File(path);
         if (!file.exists()) return null;
@@ -289,16 +334,16 @@ public class Main extends JFrame {
     // ---------- Quiz screen ----------
     private JPanel createQuizPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
+        panel.setOpaque(false);
 
         // top part: header + back to home
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        header.setOpaque(false);
+        header.setBorder(makeHeaderBorder());
 
         JLabel quizTitle = new JLabel("Java Quiz");
-        quizTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
-        quizTitle.setForeground(Color.WHITE);
+        quizTitle.setFont(new Font("SansSerif", Font.BOLD, 18));
+        quizTitle.setForeground(TEXT);
 
         JButton btnHome = new JButton("< Home");
         btnHome.setFocusPainted(false);
@@ -317,12 +362,12 @@ public class Main extends JFrame {
         // middle part: question + answer choices
         JPanel questionPanel = new JPanel();
         questionPanel.setLayout(new BoxLayout(questionPanel, BoxLayout.Y_AXIS));
-        questionPanel.setBackground(Color.WHITE);
+        questionPanel.setOpaque(false);
         questionPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 
         quizCountLabel = new JLabel();
         quizCountLabel.setFont(new Font("SansSerif", Font.BOLD, 13));
-        quizCountLabel.setForeground(GREEN);
+        quizCountLabel.setForeground(ACCENT);
         quizCountLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         quizTypeLabel = new JLabel();
@@ -333,13 +378,13 @@ public class Main extends JFrame {
 
         quizQuestionArea = makeReadOnlyTextArea();
         quizQuestionArea.setFont(new Font("SansSerif", Font.BOLD, 16));
-        quizQuestionArea.setBackground(LIGHT_GREEN);
+        quizQuestionArea.setBackground(BOX_GREY);
+        quizQuestionArea.setOpaque(true);
         quizQuestionArea.setBorder(BorderFactory.createEmptyBorder(15, 15, 15, 15));
 
-        // filled in by showQuestion(), since each question type needs different inputs
         quizAnswerPanel = new JPanel();
         quizAnswerPanel.setLayout(new BoxLayout(quizAnswerPanel, BoxLayout.Y_AXIS));
-        quizAnswerPanel.setBackground(Color.WHITE);
+        quizAnswerPanel.setOpaque(false);
         quizAnswerPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
         quizAnswerPanel.setBorder(BorderFactory.createEmptyBorder(15, 0, 10, 0));
 
@@ -347,24 +392,35 @@ public class Main extends JFrame {
         quizFeedbackLabel.setFont(new Font("SansSerif", Font.BOLD, 14));
         quizFeedbackLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
+        // shows after a wrong answer
+        btnReviewLesson = new JButton();
+        btnReviewLesson.setFocusPainted(false);
+        btnReviewLesson.setAlignmentX(Component.LEFT_ALIGNMENT);
+        btnReviewLesson.setVisible(false);
+        btnReviewLesson.addActionListener(e ->
+                showLessonPopup(quiz.getCurrentQuestion().getLessonNumber() - 1));
+
         questionPanel.add(quizCountLabel);
         questionPanel.add(quizTypeLabel);
         questionPanel.add(quizQuestionArea);
         questionPanel.add(quizAnswerPanel);
         questionPanel.add(quizFeedbackLabel);
+        questionPanel.add(Box.createVerticalStrut(8));
+        questionPanel.add(btnReviewLesson);
 
-        // keep the question at the top instead of stretching it to fill the screen
         JPanel questionHolder = new JPanel(new BorderLayout());
-        questionHolder.setBackground(Color.WHITE);
+        questionHolder.setOpaque(false);
         questionHolder.add(questionPanel, BorderLayout.NORTH);
 
         JScrollPane scrollPane = new JScrollPane(questionHolder);
         scrollPane.setBorder(null);
+        scrollPane.setOpaque(false);
+        scrollPane.getViewport().setOpaque(false);
         scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-        // bottom part: one button that changes between Submit / Next / See result
+        // bottom part: Submit / Next button
         JPanel navPanel = new JPanel(new GridLayout(1, 1));
-        navPanel.setBackground(Color.WHITE);
+        navPanel.setOpaque(false);
         navPanel.setBorder(BorderFactory.createEmptyBorder(10, 20, 20, 20));
 
         btnQuizAction = makeButton("Submit");
@@ -398,7 +454,6 @@ public class Main extends JFrame {
         quizTypeLabel.setText(q.getTypeLabel() + "  |  " + q.getPoints() + " points");
         quizQuestionArea.setText(q.getText());
 
-        // rebuild the answer inputs for this question
         quizAnswerPanel.removeAll();
         optionButtons = null;
         blankField = null;
@@ -410,7 +465,7 @@ public class Main extends JFrame {
             for (int i = 0; i < options.length; i++) {
                 JRadioButton rb = new JRadioButton(options[i]);
                 rb.setFont(new Font("SansSerif", Font.PLAIN, 15));
-                rb.setBackground(Color.WHITE);
+                rb.setOpaque(false);
                 rb.setFocusPainted(false);
                 rb.setAlignmentX(Component.LEFT_ALIGNMENT);
                 group.add(rb);
@@ -427,7 +482,7 @@ public class Main extends JFrame {
             blankField.setFont(new Font("SansSerif", Font.PLAIN, 15));
             blankField.setMaximumSize(new Dimension(340, 34));
             blankField.setAlignmentX(Component.LEFT_ALIGNMENT);
-            // pressing Enter works the same as clicking the button
+            // Enter = click
             blankField.addActionListener(e -> btnQuizAction.doClick());
 
             quizAnswerPanel.add(hint);
@@ -436,6 +491,7 @@ public class Main extends JFrame {
         }
 
         quizFeedbackLabel.setText(" ");
+        btnReviewLesson.setVisible(false);
         btnQuizAction.setText("Submit");
         answerChecked = false;
 
@@ -470,11 +526,18 @@ public class Main extends JFrame {
         }
 
         if (correct) {
-            quizFeedbackLabel.setForeground(GREEN);
+            quizFeedbackLabel.setForeground(ACCENT);
             quizFeedbackLabel.setText("Correct! +" + q.getPoints() + " points");
         } else {
             quizFeedbackLabel.setForeground(new Color(198, 40, 40));
             quizFeedbackLabel.setText("Not quite. Answer: " + q.getCorrectAnswer());
+
+            int lesson = q.getLessonNumber();
+            if (lesson > 0) {
+                btnReviewLesson.setText("Review Lesson " + lesson + ": "
+                        + learningModule.getPageTitle(lesson - 1));
+                btnReviewLesson.setVisible(true);
+            }
         }
 
         answerChecked = true;
@@ -484,14 +547,19 @@ public class Main extends JFrame {
     private void finishQuiz() {
         int percent = quiz.getScorePercent();
 
-        // log attempt to scores.txt first so average score & rank include this attempt
-        student.addPoints(quiz.getPointsEarned());
+        // bonus if all correct
+        int bonus = (quiz.getCorrectCount() == quiz.getQuestionCount()) ? PERFECT_BONUS : 0;
+
+        // save first so the rank includes this quiz
+        student.addPoints(quiz.getPointsEarned(), bonus);
         student.saveScoreToFile(percent);
 
         resultPercentLabel.setText(percent + "%");
         resultMessageLabel.setText(quiz.getResultMessage());
         resultCorrectLabel.setText(quiz.getCorrectCount() + " out of " + quiz.getQuestionCount() + " correct");
-        resultPointsLabel.setText("Points this quiz: " + quiz.getPointsEarned());
+        String pointsText = "Points this quiz: " + quiz.getPointsEarned();
+        if (bonus > 0) pointsText += " (+" + bonus + " perfect bonus)";
+        resultPointsLabel.setText(pointsText);
         resultTotalLabel.setText("Best quiz points: " + student.getTotalPoints());
         resultBadgeLabel.setText("Badge: " + student.getBadge(percent));
         resultRankLabel.setText(String.format("Overall Rank: %s (Avg: %.1f%%)",
@@ -503,29 +571,29 @@ public class Main extends JFrame {
     // ---------- Result screen ----------
     private JPanel createResultPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
+        panel.setOpaque(false);
 
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        header.setOpaque(false);
+        header.setBorder(makeHeaderBorder());
 
         JLabel resultTitle = new JLabel("Quiz Result");
-        resultTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
-        resultTitle.setForeground(Color.WHITE);
+        resultTitle.setFont(new Font("SansSerif", Font.BOLD, 18));
+        resultTitle.setForeground(TEXT);
         header.add(resultTitle, BorderLayout.WEST);
 
-        // middle part: score, message, badge and overall rank, all centred
+        // middle part: score, badge and rank
         JPanel scorePanel = new JPanel();
         scorePanel.setLayout(new BoxLayout(scorePanel, BoxLayout.Y_AXIS));
-        scorePanel.setBackground(Color.WHITE);
+        scorePanel.setOpaque(false);
         scorePanel.setBorder(BorderFactory.createEmptyBorder(25, 20, 15, 20));
 
-        resultPercentLabel = makeCentredLabel(54, Font.BOLD, GREEN);
-        resultMessageLabel = makeCentredLabel(21, Font.BOLD, Color.BLACK);
+        resultPercentLabel = makeCentredLabel(40, Font.BOLD, ACCENT);
+        resultMessageLabel = makeCentredLabel(18, Font.BOLD, TEXT);
         resultCorrectLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
         resultPointsLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
         resultTotalLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
-        resultBadgeLabel = makeCentredLabel(16, Font.BOLD, GREEN);
+        resultBadgeLabel = makeCentredLabel(16, Font.BOLD, ACCENT);
         resultRankLabel = makeCentredLabel(14, Font.BOLD, Color.DARK_GRAY);
 
         scorePanel.add(resultPercentLabel);
@@ -544,7 +612,7 @@ public class Main extends JFrame {
 
         // bottom part: try again / home
         JPanel menu = new JPanel(new GridLayout(2, 1, 0, 12));
-        menu.setBackground(Color.WHITE);
+        menu.setOpaque(false);
         menu.setBorder(BorderFactory.createEmptyBorder(10, 20, 25, 20));
 
         JButton btnRetry = makeButton("Try again");
@@ -561,19 +629,19 @@ public class Main extends JFrame {
         return panel;
     }
 
-    // ---------- Leaderboard & Gamification screen ----------
+    // ---------- Leaderboard screen ----------
     private JPanel createLeaderboardPanel() {
         JPanel panel = new JPanel(new BorderLayout());
-        panel.setBackground(Color.WHITE);
+        panel.setOpaque(false);
 
         // top part: header + back to home
         JPanel header = new JPanel(new BorderLayout());
-        header.setBackground(GREEN);
-        header.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        header.setOpaque(false);
+        header.setBorder(makeHeaderBorder());
 
         JLabel lbTitle = new JLabel("Leaderboard");
-        lbTitle.setFont(new Font("SansSerif", Font.BOLD, 22));
-        lbTitle.setForeground(Color.WHITE);
+        lbTitle.setFont(new Font("SansSerif", Font.BOLD, 18));
+        lbTitle.setForeground(TEXT);
 
         JButton btnHome = new JButton("< Home");
         btnHome.setFocusPainted(false);
@@ -582,18 +650,18 @@ public class Main extends JFrame {
         header.add(lbTitle, BorderLayout.WEST);
         header.add(btnHome, BorderLayout.EAST);
 
-        // middle part: player rank card + top scores list
+        // middle part: rank + top scores
         JPanel contentPanel = new JPanel(new BorderLayout(0, 12));
-        contentPanel.setBackground(Color.WHITE);
+        contentPanel.setOpaque(false);
         contentPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 
         JPanel statsCard = new JPanel(new GridLayout(2, 1, 0, 4));
-        statsCard.setBackground(LIGHT_GREEN);
+        statsCard.setBackground(BOX_GREY);
         statsCard.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
 
         lbRankLabel = new JLabel();
         lbRankLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
-        lbRankLabel.setForeground(GREEN);
+        lbRankLabel.setForeground(ACCENT);
 
         lbPointsLabel = new JLabel();
         lbPointsLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
@@ -659,7 +727,15 @@ public class Main extends JFrame {
         area.setFont(new Font("SansSerif", Font.PLAIN, 14));
         area.setAlignmentX(Component.LEFT_ALIGNMENT);
         area.setMaximumSize(new Dimension(340, Integer.MAX_VALUE));
+        area.setOpaque(false);   // transparent
         return area;
+    }
+
+    // grey line under the title
+    private javax.swing.border.Border makeHeaderBorder() {
+        return BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 1, 0, new Color(210, 210, 210)),
+                BorderFactory.createEmptyBorder(14, 20, 12, 20));
     }
 
     // ---------- helpers ----------
@@ -668,19 +744,56 @@ public class Main extends JFrame {
         tipArea.setText(content.getTip(tipIndex));
     }
 
-    // makes a green button with white text
+    // normal button
     private JButton makeButton(String text) {
         JButton btn = new JButton(text);
-        btn.setBackground(GREEN);
-        btn.setForeground(Color.WHITE);
-        btn.setFont(new Font("SansSerif", Font.BOLD, 15));
-        btn.setOpaque(true);            // needed on Mac so the colour shows
-        btn.setBorderPainted(false);
+        btn.setFont(new Font("SansSerif", Font.PLAIN, 14));
         btn.setFocusPainted(false);
         return btn;
     }
 
+    // home screen background (images/background.png)
+    private static class BackgroundPanel extends JPanel {
+
+        private Image background;
+
+        BackgroundPanel(LayoutManager layout) {
+            super(layout);
+            setBackground(Color.WHITE);
+            for (String path : new String[] {"images/background.png", "images/background.jpg"}) {
+                if (new File(path).exists()) {
+                    background = new ImageIcon(path).getImage();
+                    break;
+                }
+            }
+        }
+
+        @Override
+        protected void paintComponent(Graphics g) {
+            super.paintComponent(g);
+            if (background == null) return;
+
+            // fill the screen without stretching
+            int imgW = background.getWidth(this);
+            int imgH = background.getHeight(this);
+            double scale = Math.max((double) getWidth() / imgW, (double) getHeight() / imgH);
+            int w = (int) (imgW * scale);
+            int h = (int) (imgH * scale);
+            g.drawImage(background, (getWidth() - w) / 2, (getHeight() - h) / 2, w, h, this);
+
+            g.setColor(new Color(255, 255, 255, 140));
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
+    }
+
     public static void main(String[] args) {
+        // use the Windows/Mac look
+        try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+        } catch (Exception e) {
+            // keep the default look
+        }
+
         SwingUtilities.invokeLater(() -> {
             String name = JOptionPane.showInputDialog(null, "What is your name?", "Welcome",
                     JOptionPane.QUESTION_MESSAGE);

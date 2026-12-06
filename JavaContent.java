@@ -1,7 +1,9 @@
 import java.time.LocalDate;
 
-// Holds short "fact of the day" content for the Home screen.
-// (Renamed from HealthContent now that the app's theme is Java Language Learning.)
+// Tips for the home screen.
+//
+// Creator: Pauland Ipa Philip (97768)
+// Tester:  Dinda Shalfa (98731), Charleston Campbell (97313)
 public class JavaContent {
 
     private final String[] tips = {
@@ -26,7 +28,7 @@ public class JavaContent {
         return tips[index];
     }
 
-    // picks a tip based on today's date, so the tip changes every day
+    // different tip each day
     public int getTodayTipIndex() {
         return LocalDate.now().getDayOfYear() % tips.length;
     }
