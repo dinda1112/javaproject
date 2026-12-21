@@ -1,5 +1,6 @@
 import javax.swing.*;
 import java.awt.*;
+import java.awt.geom.Path2D;
 import java.io.File;
 
 public class Main extends JFrame {
@@ -494,8 +495,10 @@ public class Main extends JFrame {
         resultPointsLabel.setText("Points this quiz: " + quiz.getPointsEarned());
         resultTotalLabel.setText("Best quiz points: " + student.getTotalPoints());
         resultBadgeLabel.setText("Badge: " + student.getBadge(percent));
+        String currentRank = student.getRank();
         resultRankLabel.setText(String.format("Overall Rank: %s (Avg: %.1f%%)",
-                student.getRank(), student.getAverageScore()));
+                currentRank, student.getAverageScore()));
+        resultRankLabel.setIcon(RankBadgeIcon.forRank(currentRank, 34));
 
         cardLayout.show(mainPanel, "Result");
     }
@@ -527,6 +530,7 @@ public class Main extends JFrame {
         resultTotalLabel = makeCentredLabel(14, Font.PLAIN, Color.DARK_GRAY);
         resultBadgeLabel = makeCentredLabel(16, Font.BOLD, GREEN);
         resultRankLabel = makeCentredLabel(14, Font.BOLD, Color.DARK_GRAY);
+        resultRankLabel.setIconTextGap(8);
 
         scorePanel.add(resultPercentLabel);
         scorePanel.add(Box.createVerticalStrut(4));
@@ -587,19 +591,24 @@ public class Main extends JFrame {
         contentPanel.setBackground(Color.WHITE);
         contentPanel.setBorder(BorderFactory.createEmptyBorder(15, 20, 15, 20));
 
-        JPanel statsCard = new JPanel(new GridLayout(2, 1, 0, 4));
+        JPanel statsCard = new JPanel();
+        statsCard.setLayout(new BoxLayout(statsCard, BoxLayout.Y_AXIS));
         statsCard.setBackground(LIGHT_GREEN);
         statsCard.setBorder(BorderFactory.createEmptyBorder(12, 15, 12, 15));
 
         lbRankLabel = new JLabel();
         lbRankLabel.setFont(new Font("SansSerif", Font.BOLD, 15));
         lbRankLabel.setForeground(GREEN);
+        lbRankLabel.setIconTextGap(8);
+        lbRankLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         lbPointsLabel = new JLabel();
         lbPointsLabel.setFont(new Font("SansSerif", Font.PLAIN, 13));
         lbPointsLabel.setForeground(Color.DARK_GRAY);
+        lbPointsLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         statsCard.add(lbRankLabel);
+        statsCard.add(Box.createVerticalStrut(6));
         statsCard.add(lbPointsLabel);
 
         lbScoresArea = new JTextArea();
@@ -623,7 +632,9 @@ public class Main extends JFrame {
         int attempts = student.getAttemptsCount();
         String quizWord = (attempts == 1) ? "quiz" : "quizzes";
 
-        lbRankLabel.setText(student.getName() + "  |  Rank: " + student.getRank());
+        String currentRank = student.getRank();
+        lbRankLabel.setText(student.getName() + "  |  Rank: " + currentRank);
+        lbRankLabel.setIcon(RankBadgeIcon.forRank(currentRank, 32));
         lbPointsLabel.setText(String.format("Avg: %.1f%% (%d %s)  |  Best: %d pts",
                 student.getAverageScore(), attempts, quizWord, student.getTotalPoints()));
 
@@ -678,6 +689,191 @@ public class Main extends JFrame {
         btn.setBorderPainted(false);
         btn.setFocusPainted(false);
         return btn;
+    }
+
+    // ---------- Custom Graphics2D shield badge icon for ranks ----------
+    static class RankBadgeIcon implements Icon {
+        private final int width;
+        private final int height;
+        private final int stars;
+        private final Color topColor;
+        private final Color bottomColor;
+        private final Color borderColor;
+        private final Color starColor;
+
+        private RankBadgeIcon(int size, int stars, Color topColor, Color bottomColor,
+                              Color borderColor, Color starColor) {
+            this.width = (int) Math.round(size * 0.90);
+            this.height = size;
+            this.stars = stars;
+            this.topColor = topColor;
+            this.bottomColor = bottomColor;
+            this.borderColor = borderColor;
+            this.starColor = starColor;
+        }
+
+        static RankBadgeIcon forRank(String rank, int size) {
+            if ("Java Master".equals(rank)) {
+                return new RankBadgeIcon(size, 7,
+                        new Color(255, 193, 7), new Color(212, 123, 0),
+                        new Color(127, 72, 0), Color.WHITE);
+            }
+            if ("Java Expert".equals(rank)) {
+                return new RankBadgeIcon(size, 5,
+                        new Color(30, 136, 229), new Color(21, 101, 192),
+                        new Color(13, 71, 161), new Color(255, 224, 130));
+            }
+            if ("Java Coder".equals(rank)) {
+                return new RankBadgeIcon(size, 3,
+                        new Color(67, 160, 71), new Color(46, 125, 50),
+                        new Color(27, 94, 32), new Color(255, 224, 130));
+            }
+            if ("Java Apprentice".equals(rank)) {
+                return new RankBadgeIcon(size, 2,
+                        new Color(205, 127, 50), new Color(156, 86, 24),
+                        new Color(109, 59, 14), new Color(255, 248, 225));
+            }
+            // Novice (default)
+            return new RankBadgeIcon(size, 1,
+                    new Color(120, 144, 156), new Color(84, 110, 122),
+                    new Color(55, 71, 79), Color.WHITE);
+        }
+
+        @Override
+        public int getIconWidth() {
+            return width;
+        }
+
+        @Override
+        public int getIconHeight() {
+            return height;
+        }
+
+        @Override
+        public void paintIcon(Component c, Graphics g, int x, int y) {
+            Graphics2D g2 = (Graphics2D) g.create();
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g2.translate(x, y);
+
+            // outer shield shape
+            Path2D.Double shield = createShield(width, height, 1.2);
+            g2.setPaint(new GradientPaint(0, 0, topColor, 0, height, bottomColor));
+            g2.fill(shield);
+
+            // subtle inner highlight bevel
+            Path2D.Double innerBevel = createShield(width, height, 2.8);
+            g2.setColor(new Color(255, 255, 255, 70));
+            g2.setStroke(new BasicStroke(1.0f));
+            g2.draw(innerBevel);
+
+            // crisp shield outline
+            g2.setColor(borderColor);
+            g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g2.draw(shield);
+
+            // draw stars arranged to fit the tapering shield silhouette
+            drawStars(g2);
+            g2.dispose();
+        }
+
+        private Path2D.Double createShield(double w, double h, double inset) {
+            double left = inset;
+            double right = w - inset;
+            double top = inset + h * 0.08;
+            double crestY = inset;
+            double midY = h * 0.50;
+            double bottom = h - inset;
+            double cx = w / 2.0;
+
+            Path2D.Double p = new Path2D.Double();
+            p.moveTo(left, top);
+            p.quadTo(cx, crestY, right, top);
+            p.lineTo(right - (w * 0.03), midY);
+            p.quadTo(right - (w * 0.08), h * 0.78, cx, bottom);
+            p.quadTo(left + (w * 0.08), h * 0.78, left + (w * 0.03), midY);
+            p.closePath();
+            return p;
+        }
+
+        private void drawStars(Graphics2D g2) {
+            double cx = width / 2.0;
+            double[][] coords;
+            double radius;
+
+            if (stars == 1) {
+                radius = width * 0.24;
+                coords = new double[][] {
+                    {cx, height * 0.45}
+                };
+            } else if (stars == 2) {
+                radius = width * 0.17;
+                double dx = width * 0.19;
+                coords = new double[][] {
+                    {cx - dx, height * 0.44},
+                    {cx + dx, height * 0.44}
+                };
+            } else if (stars == 3) {
+                radius = width * 0.155;
+                double dx = width * 0.19;
+                coords = new double[][] {
+                    {cx - dx, height * 0.34},
+                    {cx + dx, height * 0.34},
+                    {cx,      height * 0.60}
+                };
+            } else if (stars == 5) {
+                radius = width * 0.13;
+                double dxTop = width * 0.24;
+                double dxBot = width * 0.15;
+                coords = new double[][] {
+                    {cx - dxTop, height * 0.33},
+                    {cx,         height * 0.33},
+                    {cx + dxTop, height * 0.33},
+                    {cx - dxBot, height * 0.58},
+                    {cx + dxBot, height * 0.58}
+                };
+            } else {
+                // 7 stars: 3 top, 3 middle, 1 bottom point
+                radius = width * 0.115;
+                double dxTop = width * 0.25;
+                double dxMid = width * 0.22;
+                coords = new double[][] {
+                    {cx - dxTop, height * 0.27},
+                    {cx,         height * 0.27},
+                    {cx + dxTop, height * 0.27},
+                    {cx - dxMid, height * 0.49},
+                    {cx,         height * 0.49},
+                    {cx + dxMid, height * 0.49},
+                    {cx,         height * 0.72}
+                };
+            }
+
+            for (double[] pt : coords) {
+                Path2D.Double star = createStar(pt[0], pt[1], radius, radius * 0.45);
+                g2.setColor(starColor);
+                g2.fill(star);
+                g2.setColor(new Color(0, 0, 0, 55));
+                g2.setStroke(new BasicStroke(0.55f));
+                g2.draw(star);
+            }
+        }
+
+        private Path2D.Double createStar(double cx, double cy, double outerR, double innerR) {
+            Path2D.Double p = new Path2D.Double();
+            for (int i = 0; i < 10; i++) {
+                double angle = -Math.PI / 2.0 + i * Math.PI / 5.0;
+                double r = (i % 2 == 0) ? outerR : innerR;
+                double sx = cx + Math.cos(angle) * r;
+                double sy = cy + Math.sin(angle) * r;
+                if (i == 0) {
+                    p.moveTo(sx, sy);
+                } else {
+                    p.lineTo(sx, sy);
+                }
+            }
+            p.closePath();
+            return p;
+        }
     }
 
     public static void main(String[] args) {
