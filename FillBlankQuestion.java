@@ -25,10 +25,10 @@ public class FillBlankQuestion extends Question {
 
     @Override
     public boolean checkAnswer(String answer) {
-        if (answer == null) return false;
+        if (answer == null || acceptedAnswers == null || acceptedAnswers.length == 0) return false;
         String typed = answer.trim();
         for (String accepted : acceptedAnswers) {
-            if (accepted.equalsIgnoreCase(typed)) return true;
+            if (accepted != null && accepted.equalsIgnoreCase(typed)) return true;
         }
         return false;
     }
@@ -36,6 +36,7 @@ public class FillBlankQuestion extends Question {
     // the first accepted answer is the "main" one we show
     @Override
     public String getCorrectAnswer() {
+        if (acceptedAnswers == null || acceptedAnswers.length == 0) return "";
         return acceptedAnswers[0];
     }
 }

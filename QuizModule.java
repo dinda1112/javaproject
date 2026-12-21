@@ -19,6 +19,7 @@ public class QuizModule implements Assessable {
     private int currentIndex;
     private int correctCount;
     private int pointsEarned;
+    private boolean currentQuestionAnswered;
 
     public QuizModule() {
         // ---------- multiple choice (10 points each) ----------
@@ -100,6 +101,7 @@ public class QuizModule implements Assessable {
 
     @Override
     public boolean submitAnswer(String answer) {
+        if (currentQuestionAnswered) return false;
         Question q = getCurrentQuestion();
         boolean correct = q.checkAnswer(answer);   // runs the subclass's version
         recordResult(q, correct);
@@ -108,6 +110,7 @@ public class QuizModule implements Assessable {
 
     // overload: used when the answer was picked from a list of options
     public boolean submitAnswer(int optionIndex) {
+        if (currentQuestionAnswered) return false;
         Question q = getCurrentQuestion();
         boolean correct = false;
         if (q instanceof MultipleChoiceQuestion) {
@@ -118,6 +121,7 @@ public class QuizModule implements Assessable {
     }
 
     private void recordResult(Question q, boolean correct) {
+        currentQuestionAnswered = true;
         if (correct) {
             correctCount++;
             pointsEarned += q.getPoints();
@@ -131,7 +135,10 @@ public class QuizModule implements Assessable {
 
     @Override
     public void nextQuestion() {
-        if (hasNextQuestion()) currentIndex++;
+        if (hasNextQuestion()) {
+            currentIndex++;
+            currentQuestionAnswered = false;
+        }
     }
 
     @Override
@@ -146,6 +153,7 @@ public class QuizModule implements Assessable {
 
     @Override
     public int getScorePercent() {
+        if (questions.isEmpty()) return 0;
         return correctCount * 100 / questions.size();
     }
 
@@ -166,5 +174,6 @@ public class QuizModule implements Assessable {
         currentIndex = 0;
         correctCount = 0;
         pointsEarned = 0;
+        currentQuestionAnswered = false;
     }
 }

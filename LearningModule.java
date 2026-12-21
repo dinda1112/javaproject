@@ -123,10 +123,10 @@ public class LearningModule implements Browsable {
         imagePaths = new String[] {
             "", "", "", "", "", "",
             "",
-            "images/class_object_diagram.png",
-            "images/interface_diagram.png",
-            "images/inheritance_diagram.png",
-            "images/polymorphism_diagram.png",
+            "Images/class_object_diagram.png",
+            "Images/interface_diagram.png",
+            "Images/inheritance_diagram.png",
+            "Images/polymorphism_diagram.png",
             ""
         };
     }
